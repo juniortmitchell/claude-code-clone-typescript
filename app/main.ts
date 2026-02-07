@@ -54,7 +54,7 @@ async function main() {
 
   if (message.tool_calls && message.tool_calls.length > 0) {
     const toolCall = message.tool_calls[0];
-    const funcCall = toolCall.function_call;
+    const funcCall = toolCall.function;
     if (funcCall.name === "Read") {
       const args = JSON.parse(funcCall.arguments);
       const filePath = args.file_path;
