@@ -60,7 +60,7 @@ async function main() {
       const filePath = args.file_path;
       console.log(readFileSync(filePath, "utf-8"));
     } else {
-      console.error(`Unknown tool called: ` funcCall.name);
+      console.error(`Unknown tool called: ${funcCall.name}`);
     }
 }
 
