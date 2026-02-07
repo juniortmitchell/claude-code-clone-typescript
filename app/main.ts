@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { readFileSync } from 'fs';
 
 async function main() {
   const [, , flag, prompt] = process.argv;
@@ -50,9 +51,19 @@ async function main() {
   console.error("Logs from your program will appear here!");
 
   // TODO: Uncomment the lines below to pass the first stage
-  console.log(response.choices[0].message.content);
+  const message = response.choices[0].message;
 
-  console.log(response.choices[0].tool_calls[0]);
+  if (message.tool_calls && message.tool_calls.length > 0) {
+    const toolCall = message.tool_calls[0];
+    if (toolCall.function_call) {
+      const functionCall = toolCall.function_call;
+      if (functionCall.name === "Read") {
+        const filePath = functionCall.arguments.file_path;
+        console.log(`Reading file at path: ${filePath}`);
+        console.log(readFileSync(filePath, "utf-8"));
+      } else {
+        console.error(`Unknown function called: ${functionCall.name}`);
+      }
 }
 
 main();
