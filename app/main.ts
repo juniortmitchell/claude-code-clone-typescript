@@ -62,6 +62,8 @@ async function main() {
     } else {
       console.error(`Unknown tool called: ${funcCall.name}`);
     }
+} else {
+  console.log(message.content);
 }
 
 main();
