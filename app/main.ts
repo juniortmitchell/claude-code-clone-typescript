@@ -51,6 +51,8 @@ async function main() {
 
   // TODO: Uncomment the lines below to pass the first stage
   console.log(response.choices[0].message.content);
+
+  console.log(response.tool_calls[0]);
 }
 
 main();
