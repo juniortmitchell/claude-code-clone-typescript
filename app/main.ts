@@ -1,6 +1,29 @@
 import OpenAI from "openai";
 import { readFileSync } from "fs";
 
+type ChatMessage = OpenAI.Chat.Completions.ChatCompletionMessageParam;
+
+function handleRead(funcCall: { arguments?: string }) {
+  let parsedArgs: unknown;
+  try {
+    parsedArgs = JSON.parse(funcCall?.arguments ?? "{}");
+  } catch {
+    throw new Error("Invalid JSON arguments for Read tool");
+  }
+
+  if (
+    typeof parsedArgs !== "object" ||
+    parsedArgs === null ||
+    typeof (parsedArgs as { file_path?: unknown }).file_path !== "string" ||
+    (parsedArgs as { file_path?: string }).file_path!.length === 0
+  ) {
+    throw new Error("file_path is required for Read tool");
+  }
+
+  const filePath = (parsedArgs as { file_path: string }).file_path;
+  return readFileSync(filePath, "utf-8");
+}
+
 async function main() {
   const [, , flag, prompt] = process.argv;
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -19,51 +42,80 @@ async function main() {
     baseURL: baseURL,
   });
 
-  const response = await client.chat.completions.create({
-    model: "anthropic/claude-haiku-4.5",
-    messages: [{ role: "user", content: prompt }],
-    tools: [
-      {
-        type: "function",
-        function: {
-          name: "Read",
-          description: "Read and return the contents of a file",
-          parameters: {
-            type: "object",
-            properties: {
-              file_path: {
-                type: "string",
-                description: "The path to the file to read",
-              },
+  const tools = [
+    {
+      type: "function",
+      function: {
+        name: "Read",
+        description: "Read and return the contents of a file",
+        parameters: {
+          type: "object",
+          properties: {
+            file_path: {
+              type: "string",
+              description: "The path to the file to read",
             },
-            required: ["file_path"],
           },
+          required: ["file_path"],
         },
       },
-    ],
-  });
+    },
+  ];
 
-  if (!response.choices || response.choices.length === 0) {
-    throw new Error("no choices in response");
-  }
+  const messages: ChatMessage[] = [{ role: "user", content: prompt }];
 
-  // You can use print statements as follows for debugging, they'll be visible when running tests.
-  console.error("Logs from your program will appear here!");
+  while (true) {
+    const response = await client.chat.completions.create({
+      model: "anthropic/claude-haiku-4.5",
+      messages,
+      tools,
+    });
 
-  const message = response.choices[0].message;
-
-  if (message.tool_calls && message.tool_calls.length > 0) {
-    const toolCall = message.tool_calls[0];
-    const funcCall = toolCall.function;
-    if (funcCall.name === "Read") {
-      const args = JSON.parse(funcCall.arguments);
-      const filePath = args.file_path;
-      console.log(readFileSync(filePath, "utf-8"));
-    } else {
-      console.error(`Unknown tool called: ${funcCall.name}`);
+    if (!response.choices || response.choices.length === 0) {
+      throw new Error("no choices in response");
     }
-  } else {
-    console.log(message.content);
+
+    const message = response.choices[0].message;
+
+    if (message.tool_calls && message.tool_calls.length > 0) {
+      messages.push({
+        role: "assistant",
+        content: message.content ?? "",
+        tool_calls: message.tool_calls,
+      });
+
+      for (const toolCall of message.tool_calls) {
+        const funcCall = toolCall.function;
+        if (!funcCall) {
+          continue;
+        }
+
+        if (funcCall.name === "Read") {
+          const toolOutput = handleRead(funcCall);
+          messages.push({
+            role: "tool",
+            content: toolOutput,
+            tool_call_id: toolCall.id,
+          });
+        } else {
+          const errorMessage = `Unknown tool called: ${funcCall.name}`;
+          console.error(errorMessage);
+          messages.push({
+            role: "tool",
+            content: errorMessage,
+            tool_call_id: toolCall.id,
+          });
+        }
+      }
+      continue;
+    }
+
+    const finalContent =
+      typeof message.content === "string"
+        ? message.content
+        : JSON.stringify(message.content ?? "");
+    console.log(finalContent);
+    break;
   }
 }
 
