@@ -66,4 +66,4 @@ async function main() {
   console.log(message.content);
 }
 
-main();
+await main();
