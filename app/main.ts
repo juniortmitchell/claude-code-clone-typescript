@@ -1,7 +1,34 @@
 import OpenAI from "openai";
-import { readFileSync } from "fs";
+import { readFileSync, writeFileSync } from "fs";
+import { writeTool } from "tools.ts";
 
 type ChatMessage = OpenAI.Chat.Completions.ChatCompletionMessageParam;
+
+function handleWrite(funcCall: { arguments?: string }) {
+  let parsedArgs: unknown;
+  try {
+    parsedArgs = JSON.parse(funcCall?.arguments ?? "{}");
+  } catch {
+    throw new Error("Invalid JSON arguments for write tool");
+  }
+
+  if (
+    typeof parsedArgs !== "object" ||
+    parsedArgs === null ||
+    typeof (parsedArgs as { file_path?: unknown }).file_path !== "string" ||
+    (parsedArgs as { file_path?: string }).file_path!.length === 0
+  ) {
+    throw new Error("file_path is required for write tool");
+  }
+
+  const filePath = (parseArgs as { file_path: string }).file_path;
+  const content =
+    typeof (parsedArgs as { content?: unknown }).content === "string"
+      ? (parsedArgs as { content: string }).content
+      : "";
+
+  writeFileSync(filePath, content, "utf-8");
+}
 
 function handleRead(funcCall: { arguments?: string }) {
   let parsedArgs: unknown;
@@ -43,6 +70,7 @@ async function main() {
   });
 
   const tools = [
+    writeTool,
     {
       type: "function",
       function: {
@@ -95,6 +123,13 @@ async function main() {
           messages.push({
             role: "tool",
             content: toolOutput,
+            tool_call_id: toolCall.id,
+          });
+        } else if (funcCall.name === "Write") {
+          handleWrite(funcCall);
+          messages.push({
+            role: "tool",
+            content: "Write tool executed successfully",
             tool_call_id: toolCall.id,
           });
         } else {
