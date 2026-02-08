@@ -1,5 +1,4 @@
 import OpenAI from "openai";
-import { readFileSync, writeFileSync } from "fs";
 import { writeTool, readTool, handleWrite, handleRead } from "./tools.ts";
 
 type ChatMessage = OpenAI.Chat.Completions.ChatCompletionMessageParam;

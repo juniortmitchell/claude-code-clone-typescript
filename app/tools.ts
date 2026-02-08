@@ -1,3 +1,5 @@
+import { readFileSync, writeFileSync } from "fs";
+
 const writeTool: JSON = {
   type: "function",
   function: {
