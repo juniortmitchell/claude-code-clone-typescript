@@ -17,6 +17,7 @@ const writeTool: JSON = {
         },
       },
     },
-  };
+  },
+};
 
-  export { writeTool };
+export { writeTool };
