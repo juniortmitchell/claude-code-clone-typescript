@@ -2,6 +2,7 @@ import OpenAI from "openai";
 import {
   writeTool,
   readTool,
+  bashTool,
   handleWrite,
   handleRead,
   handleBash,
