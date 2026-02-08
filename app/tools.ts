@@ -85,4 +85,4 @@ export function handleRead(funcCall: { arguments?: string }) {
   return readFileSync(filePath, "utf-8");
 }
 
-export { writeTool, readTool, handleRead, handleWrite };
+export { writeTool, readTool };
