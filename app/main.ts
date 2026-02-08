@@ -21,7 +21,7 @@ function handleWrite(funcCall: { arguments?: string }) {
     throw new Error("file_path is required for write tool");
   }
 
-  const filePath = (parseArgs as { file_path: string }).file_path;
+  const filePath = (parsedArgs as { file_path: string }).file_path;
   const content =
     typeof (parsedArgs as { content?: unknown }).content === "string"
       ? (parsedArgs as { content: string }).content
