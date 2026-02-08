@@ -1,5 +1,11 @@
 import OpenAI from "openai";
-import { writeTool, readTool, handleWrite, handleRead } from "./tools.ts";
+import {
+  writeTool,
+  readTool,
+  handleWrite,
+  handleRead,
+  handleBash,
+} from "./tools.ts";
 
 type ChatMessage = OpenAI.Chat.Completions.ChatCompletionMessageParam;
 
@@ -21,7 +27,7 @@ async function main() {
     baseURL: baseURL,
   });
 
-  const tools = [writeTool, readTool];
+  const tools = [writeTool, readTool, bashTool];
 
   const messages: ChatMessage[] = [{ role: "user", content: prompt }];
 
@@ -63,6 +69,13 @@ async function main() {
           messages.push({
             role: "tool",
             content: "Write tool executed successfully",
+            tool_call_id: toolCall.id,
+          });
+        } else if (funcCall.name === "Bash") {
+          const toolOutput = handleBash(funcCall);
+          messages.push({
+            role: "tool",
+            content: toolOutput,
             tool_call_id: toolCall.id,
           });
         } else {

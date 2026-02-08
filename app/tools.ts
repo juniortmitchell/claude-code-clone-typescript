@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "fs";
+import { readFileSync, writeFileSync, execSync } from "fs";
 
 const writeTool: JSON = {
   type: "function",
@@ -36,6 +36,24 @@ const readTool: JSON = {
         },
       },
       required: ["file_path"],
+    },
+  },
+};
+
+const bashTool: JSON = {
+  type: "function",
+  function: {
+    name: "Bash",
+    description: "Execute a shell command",
+    parameters: {
+      type: "object",
+      required: ["command"],
+      properties: {
+        command: {
+          type: "string",
+          description: "The command to execute",
+        },
+      },
     },
   },
 };
@@ -87,4 +105,31 @@ export function handleRead(funcCall: { arguments?: string }) {
   return readFileSync(filePath, "utf-8");
 }
 
-export { writeTool, readTool };
+export function handleBash(funcCall: { arguments?: string }) {
+  let parsedArgs: unknown;
+  try {
+    parsedArgs = JSON.parse(funcCall?.arguments ?? "{}");
+  } catch {
+    throw new Error("Invalid JSON arguments for Bash tool");
+  }
+
+  if (
+    typeof parsedArgs !== "object" ||
+    parsedArgs === null ||
+    typeof (parsedArgs as { command?: unknown }).command !== "string" ||
+    (parsedArgs as { command?: string }).command!.length === 0
+  ) {
+    throw new Error("command is required for Bash tool");
+  }
+
+  const command = (parsedArgs as { command: string }).command;
+  const execSync = require("child_process").execSync;
+  try {
+    const output = execSync(command, { encoding: "utf-8" });
+    return output;
+  } catch (error) {
+    return `Error executing command: ${error.message}`;
+  }
+}
+
+export { writeTool, readTool, bashTool };
